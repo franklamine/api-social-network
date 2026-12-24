@@ -34,7 +34,7 @@ public class CodeVerificationService {
         String code = String.format("%06d", ramdomInt);
         validation.setCode(code);
 
-//        validationRepository.save(validation);
+        validationRepository.save(validation);
         emailNotificationService.sendOtp(validation);
     }
 

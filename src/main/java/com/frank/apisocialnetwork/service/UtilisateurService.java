@@ -173,8 +173,15 @@ public class UtilisateurService {
         if (utilisateurAModifierMotDePasse.isEmpty()) {
             throw new ApiSocialNetworkException("Utilisateur n'existe pas", HttpStatus.NOT_FOUND); //pas util ici pour l'utilisateur
         }
-        utilisateurAModifierMotDePasse.get().setMotDePasse(passwordEncoder.encode(parametres.get("nouveauMotDePasse")));
-        utilisateurAModifierMotDePasse.get().setMotDePasseConfirmation(passwordEncoder.encode(parametres.get("confirmationMotDePasse")));
+
+        String nouveauMotDePasse = parametres.get("nouveauMotDePasse");
+        String confirmation = parametres.get("confirmationMotDePasse");
+
+        if (!nouveauMotDePasse.equals(confirmation)) {
+            throw new ApiSocialNetworkException("Les mots de passe ne correspondent pas.", HttpStatus.BAD_REQUEST);
+        }
+
+        utilisateurAModifierMotDePasse.get().setMotDePasse(passwordEncoder.encode(nouveauMotDePasse));
         utilisateurRepository.save(utilisateurAModifierMotDePasse.get());
         validationRepository.delete(validation);
         return new ResponseEntity<>("cher " + utilisateurAModifierMotDePasse.get().getPrenom() + " votre mot de pass a été réinitialisé.", HttpStatus.OK);

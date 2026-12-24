@@ -74,7 +74,7 @@ public class UtilisateurController {
         return utilisateurService.getConnectedUser();
     }
 
-    @GetMapping(path = "{id}")
+    @GetMapping(path = "profil/{id}")
     public ResponseEntity<UserProfileDTO> getUserProfileById(@PathVariable Integer id) {
         return utilisateurService.getUserProfileById(id);
     }
