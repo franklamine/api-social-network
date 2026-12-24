@@ -21,8 +21,10 @@ public class Profile {
     private String bio;
 
     private String urlPhotoProfile;
+    private String publicIdPhotoProfile;
 
     private String urlPhotoCouverture;
+    private String publicIdPhotoCouverture;
 
     @OneToOne
     @JoinColumn(nullable = false, unique = true)

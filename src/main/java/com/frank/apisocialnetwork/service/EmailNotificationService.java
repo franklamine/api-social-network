@@ -17,7 +17,7 @@ import java.util.Map;
 @Service
 public class EmailNotificationService {
 
-    private final JavaMailSender javaMailSender;
+//    private final JavaMailSender javaMailSender;
     private final RestClient brevoRestClient;
 
 
@@ -55,14 +55,14 @@ public class EmailNotificationService {
 
     }
 
-    public void sendCode(Validation validation) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("fokamfranklamine@gmail.com");
-        message.setTo(validation.getUtilisateur().getEmail());
-        message.setSubject("Code de vérification");
-        message.setText("Bonjour votre code de vérification est: " + validation.getCode());
-
-        javaMailSender.send(message);
-        log.info("mail envoyé a " + validation.getUtilisateur().getEmail());
-    }
+//    public void sendCode(Validation validation) {
+//        SimpleMailMessage message = new SimpleMailMessage();
+//        message.setFrom("fokamfranklamine@gmail.com");
+//        message.setTo(validation.getUtilisateur().getEmail());
+//        message.setSubject("Code de vérification");
+//        message.setText("Bonjour votre code de vérification est: " + validation.getCode());
+//
+//        javaMailSender.send(message);
+//        log.info("mail envoyé a " + validation.getUtilisateur().getEmail());
+//    }
 }

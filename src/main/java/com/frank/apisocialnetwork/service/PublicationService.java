@@ -36,18 +36,25 @@ public class PublicationService {
             publication.setUtilisateur(utilisateur);
             publication.setMessage(message);
 
+            // UPLOAD PHOTO
             if (photo != null && !photo.isEmpty()) {
                 if (!photo.getContentType().startsWith("image/")) {
                     throw new ApiSocialNetworkException("Fichier image non valide", HttpStatus.BAD_REQUEST);
                 }
-                publication.setUrlPhoto(cloudinaryService.uploadFile(photo));
+
+                CloudinaryService.UploadResult result = cloudinaryService.uploadFile(photo);
+                publication.setUrlPhoto(result.url());
+                publication.setPublicIdPhoto(result.publicId());
             }
 
+            // UPLOAD VIDEO
             if (video != null && !video.isEmpty()) {
                 if (!video.getContentType().startsWith("video/")) {
                     throw new ApiSocialNetworkException("Fichier vidéo non valide", HttpStatus.BAD_REQUEST);
                 }
-                publication.setUrlVideo(cloudinaryService.uploadFile(video));
+                CloudinaryService.UploadResult result = cloudinaryService.uploadFile(video);
+                publication.setUrlVideo(result.url());
+                publication.setPublicIdVideo(result.publicId());
             }
 
             Publication publicationSauvegardee = publicationRepository.save(publication);

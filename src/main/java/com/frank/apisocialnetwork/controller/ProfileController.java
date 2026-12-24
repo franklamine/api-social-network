@@ -19,14 +19,29 @@ public class ProfileController {
         return profileService.addOrUpdatePhotoProfile(photoProfile);
     }
 
+    @DeleteMapping(path = "photo-profile")
+    public ResponseEntity<String> deletePhotoProfile() {
+        return profileService.deletePhotoProfile();
+    }
+
     @PostMapping(path = "photo-couverture")
     public ResponseEntity<String> addOrUpdatePhotoCouverture(@RequestParam(value = "photoCouverture") MultipartFile photoCouverture) {
         return profileService.addOrUpdatephotoCouverture(photoCouverture);
     }
 
-    @PostMapping(path = "bio")
+    @DeleteMapping(path = "photo-couverture")
+    public ResponseEntity<String> deletePhotoCouverture() {
+        return profileService.deletePhotoCouverture();
+    }
+
+    @PostMapping(path = "update-bio")
     public ResponseEntity<String> addOrUpdateBio(@RequestBody String bio) {
         return profileService.addOrUpdateBio(bio);
+    }
+
+    @DeleteMapping(path = "delete-bio")
+    public ResponseEntity<String> deleteBio() {
+        return profileService.deleteBio();
     }
 
 }

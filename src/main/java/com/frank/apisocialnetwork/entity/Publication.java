@@ -22,7 +22,9 @@ public class Publication {
     private Integer id;
     private String message;
     private String urlPhoto;
+    private String publicIdPhoto;
     private String urlVideo;
+    private String publicIdVideo;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
