@@ -15,12 +15,12 @@ import java.util.Random;
 
 @AllArgsConstructor
 @Service
-public class ValidationService {
+public class CodeVerificationService {
 
     private ValidationRepository validationRepository;
-    private NotificationService notificationService;
+    private EmailNotificationService emailNotificationService;
 
-    public void enregistrerValidationEtNotifier(Utilisateur utilisateur) {
+    public void genereratedAndSendCode(Utilisateur utilisateur) {
         Validation validation = new Validation();
         validation.setUtilisateur(utilisateur);
         Instant creation = Instant.now();
@@ -34,8 +34,8 @@ public class ValidationService {
         String code = String.format("%06d", ramdomInt);
         validation.setCode(code);
 
-        validationRepository.save(validation);
-        notificationService.envoyerNotification(validation);
+//        validationRepository.save(validation);
+        emailNotificationService.sendOtp(validation);
     }
 
     public Validation getValidationByCode(String code) {

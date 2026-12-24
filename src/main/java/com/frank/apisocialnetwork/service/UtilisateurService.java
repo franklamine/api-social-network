@@ -1,5 +1,6 @@
 package com.frank.apisocialnetwork.service;
 
+import com.frank.apisocialnetwork.dto.AuthResponseDTO;
 import com.frank.apisocialnetwork.dto.AuthentificationDTO;
 import com.frank.apisocialnetwork.dto.UserProfileDTO;
 import com.frank.apisocialnetwork.dto.UserSummaryDTO;
@@ -7,13 +8,14 @@ import com.frank.apisocialnetwork.entity.*;
 import com.frank.apisocialnetwork.enumerateur.TypeRole;
 import com.frank.apisocialnetwork.exception.ApiSocialNetworkException;
 import com.frank.apisocialnetwork.repository.PublicationRepository;
-import com.frank.apisocialnetwork.repository.TokenRepository;
 import com.frank.apisocialnetwork.repository.UtilisteurRepository;
 import com.frank.apisocialnetwork.repository.ValidationRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -35,36 +37,42 @@ public class UtilisateurService {
 
     private UtilisteurRepository utilisateurRepository;
     private PasswordEncoder passwordEncoder;
-    private ValidationService validationService;
+    private CodeVerificationService codeVerificationService;
     private ValidationRepository validationRepository;
     private AuthenticationManager authenticationManager;
     private TokenService tokenService;
-    private TokenRepository tokenRepository;
-    private CustomUserDetailsService customUserDetailsService;
     private LikePostService likePostService;
     private PublicationRepository publicationRepository;
 
 
     public ResponseEntity<String> inscription(Utilisateur utilisateur) {
-        log.info("Utilisateur inscription");
         Optional<Utilisateur> utilisateurOptional = utilisateurRepository.findByEmail(utilisateur.getEmail());
         if (utilisateurOptional.isPresent()) {
-            throw new ApiSocialNetworkException("Cet utilisateur existe déjà", HttpStatus.CONFLICT);
+            Utilisateur utilisateurExistant = utilisateurOptional.get();
+            // Compte déjà activé
+            if (utilisateurExistant.isActif()) {
+                throw new ApiSocialNetworkException("Cet utilisateur possède déjà un compte actif.", HttpStatus.CONFLICT);
+            }
+            // Compte existant mais non activé
+            return new ResponseEntity<>(utilisateurExistant.getEmail(), HttpStatus.OK);
         }
+
         utilisateur.setMotDePasse(passwordEncoder.encode(utilisateur.getMotDePasse()));
         utilisateur.setMotDePasseConfirmation(passwordEncoder.encode(utilisateur.getMotDePasseConfirmation()));
         utilisateur.setRole(new Role());
         utilisateur.getRole().setTypeRole(TypeRole.UTILISATEUR);
         utilisateur.setProfile(new Profile());
         utilisateur.getProfile().setUtilisateur(utilisateur);
+
         utilisateur = utilisateurRepository.save(utilisateur);
 
-        validationService.enregistrerValidationEtNotifier(utilisateur);
-        return new ResponseEntity<>("Inscription reussie. Utiliser le code de vérification recu par mail pour activer votre compte", HttpStatus.CREATED);
+        codeVerificationService.genereratedAndSendCode(utilisateur);
+
+        return new ResponseEntity<>(utilisateur.getEmail(), HttpStatus.CREATED);
     }
 
     public ResponseEntity<String> activation(Map<String, String> codeActivation) {
-        Validation validation = validationService.getValidationByCode(codeActivation.get("code"));
+        Validation validation = codeVerificationService.getValidationByCode(codeActivation.get("code"));
         if (Instant.now().isAfter(validation.getExpiration())) {
             throw new ApiSocialNetworkException("Le code d'activation a expiré. Veuillez en demander un nouveau.", HttpStatus.GONE);
         }
@@ -83,41 +91,68 @@ public class UtilisateurService {
         if (utilisateur.isEmpty()) {
             throw new ApiSocialNetworkException("Utilisateur n'existe pas", HttpStatus.NOT_FOUND);
         }
-        validationService.enregistrerValidationEtNotifier(utilisateur.get());
+        codeVerificationService.genereratedAndSendCode(utilisateur.get());
 
         return new ResponseEntity<>("Votre nouveau code d'activation a été envoyé a cet email:" + email, HttpStatus.OK);
     }
 
-    public ResponseEntity<Map<String, String>> connexion(AuthentificationDTO authentificationDTO, HttpServletResponse response) {
-        Map<String, String> tokens = new HashMap<>();
+
+    public ResponseEntity<AuthResponseDTO> connexion(AuthentificationDTO authentificationDTO, HttpServletResponse response) {
+
         try {
             Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(authentificationDTO.email(), authentificationDTO.motDePasse()));
-            if (authentication.isAuthenticated()) {
-                String accessToken = tokenService.generateToken(authentificationDTO.email(), true);
-                String refreshToken = tokenService.generateToken(authentificationDTO.email(), false);
-                tokens.put("accessToken", accessToken);
-                tokens.put("refreshToken", refreshToken);
-                tokens.put("message", "Vous etes connecté !");
-                Token tokenObj = new Token();
-                tokenObj.setAccessToken(accessToken);
-                tokenObj.setRefreshToken(refreshToken);
-                tokenObj.setUtilisateur((Utilisateur) customUserDetailsService.loadUserByUsername(authentificationDTO.email()));
-                tokenRepository.save(tokenObj);
+
+            if (!authentication.isAuthenticated()) {
+                throw new BadCredentialsException("Authentification échouée");
             }
-            return new ResponseEntity<>(tokens, HttpStatus.OK);
+
+            Utilisateur utilisateur = utilisateurRepository.findByEmail(authentificationDTO.email()).orElseThrow();
+//            Cookie cookie = new Cookie("refreshToken", tokenService.generateToken(authentificationDTO.email(), false));
+//            cookie.setHttpOnly(true);
+//            cookie.setPath("/frank-api");
+//            cookie.setMaxAge(7 * 24 * 60 * 60);
+//            response.addCookie(cookie);
+            ResponseCookie cookies = ResponseCookie.from("refreshToken", tokenService.generateToken(authentificationDTO.email(), false))
+                    .httpOnly(true)
+                    .secure(true)
+                    .path("/frank-api")
+                    .maxAge(7 * 24 * 60 * 60)
+                    .sameSite("None")
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, cookies.toString());
+
+            UserSummaryDTO userSummary = new UserSummaryDTO(
+                    utilisateur.getId(),
+                    utilisateur.getNom(),
+                    utilisateur.getPrenom(),
+                    utilisateur.getEmail(),
+                    utilisateur.getProfile().getUrlPhotoProfile()
+            );
+
+            AuthResponseDTO authResponseDTO = new AuthResponseDTO(tokenService.generateToken(authentificationDTO.email(), true), userSummary);
+
+            return new ResponseEntity<>(authResponseDTO, HttpStatus.OK);
+
         } catch (BadCredentialsException e) {
             throw new ApiSocialNetworkException("Email ou mot de passe invalide", HttpStatus.UNAUTHORIZED);
+
         } catch (Exception e) {
             throw new ApiSocialNetworkException("Erreur lors de l'authentification", HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     public ResponseEntity<String> deconnexion(Map<String, String> refreshToken) {
-        List<Token> tokens = tokenRepository.findByRefreshToken(refreshToken.get("token"));
-        if (!tokens.isEmpty()) {
-            tokenRepository.deleteAll(tokens);
-        }
-        return new ResponseEntity<>("Déconnexion réussie", HttpStatus.OK);
+
+        ResponseCookie cookies = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/frank-api")
+                .maxAge(0)
+                .sameSite("None")
+                .build();
+
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookies.toString()).body("Déconnexion réussie");
+
     }
 
     public ResponseEntity<String> modifierMotDePasse(Map<String, String> username) {
@@ -125,12 +160,12 @@ public class UtilisateurService {
         if (utilisateur.isEmpty()) {
             throw new ApiSocialNetworkException("Utilisateur n'existe pas", HttpStatus.NOT_FOUND);
         }
-        validationService.enregistrerValidationEtNotifier(utilisateur.get());
+        codeVerificationService.genereratedAndSendCode(utilisateur.get());
         return new ResponseEntity<>("un code de verification vous a été envoyé par email", HttpStatus.OK);
     }
 
     public ResponseEntity<String> nouveauMotDePasse(Map<String, String> parametres) {
-        Validation validation = validationService.getValidationByCode(parametres.get("code"));
+        Validation validation = codeVerificationService.getValidationByCode(parametres.get("code"));
         if (Instant.now().isAfter(validation.getExpiration())) {
             throw new ApiSocialNetworkException("Le code d'activation a expiré. Veuillez en demander un nouveau.", HttpStatus.GONE);
         }
@@ -154,6 +189,7 @@ public class UtilisateurService {
                 userConnected.getId(),
                 userConnected.getNom(),
                 userConnected.getPrenom(),
+                userConnected.getEmail(),
                 userConnected.getProfile().getUrlPhotoProfile()
         );
 
@@ -162,7 +198,7 @@ public class UtilisateurService {
     }
 
 
-    public ResponseEntity<UserProfileDTO> getUserById(Integer id) {
+    public ResponseEntity<UserProfileDTO> getUserProfileById(Integer id) {
         log.info(id.toString());
         Utilisateur userConnected = (Utilisateur) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         Utilisateur userProfile = utilisateurRepository

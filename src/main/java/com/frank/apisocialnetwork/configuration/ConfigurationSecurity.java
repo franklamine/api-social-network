@@ -66,6 +66,7 @@ public class ConfigurationSecurity {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
 //        config.addAllowedOrigin("http://localhost:5173");
+//          config.addAllowedOrigin("http://localhost:4200");
         config.addAllowedOrigin("https://lfsol.cloud");
 
         config.addAllowedHeader("*");

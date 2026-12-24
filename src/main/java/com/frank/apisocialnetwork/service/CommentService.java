@@ -44,6 +44,7 @@ public class CommentService {
                 utilisateur.getId(),
                 utilisateur.getNom(),
                 utilisateur.getPrenom(),
+                utilisateur.getEmail(),
                 utilisateur.getProfile().getUrlPhotoProfile()
         );
 
@@ -66,6 +67,7 @@ public class CommentService {
                             comment.getUtilisateur().getId(),
                             comment.getUtilisateur().getNom(),
                             comment.getUtilisateur().getPrenom(),
+                            comment.getUtilisateur().getEmail(),
                             comment.getUtilisateur().getProfile().getUrlPhotoProfile()
                     );
 

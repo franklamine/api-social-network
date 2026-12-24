@@ -4,6 +4,7 @@ public record UserSummaryDTO(
         Integer id,
         String nom,
         String prenom,
-        String userProfile
-) {
+        String email,
+        String photoProfil
+        ) {
 }

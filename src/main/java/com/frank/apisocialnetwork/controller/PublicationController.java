@@ -20,7 +20,7 @@ public class PublicationController {
     private final PublicationService publicationService;
 
     @PostMapping(path = "publier")
-    public ResponseEntity<String> creerAvis(@RequestParam("message") String message,
+    public ResponseEntity<PublicationDTO> creerAvis(@RequestParam("message") String message,
                                             @RequestParam(value = "photo", required = false) MultipartFile photo,
                                             @RequestParam(value = "video", required = false) MultipartFile video) {
         return publicationService.creerPublication(message, photo, video);

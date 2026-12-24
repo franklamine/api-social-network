@@ -28,7 +28,8 @@ public class PublicationService {
     private final LikePostRepository likePostRepository;
     private final CommentRepository commentRepository;
 
-    public ResponseEntity<String> creerPublication(String message, MultipartFile photo, MultipartFile video) {
+
+    public ResponseEntity<PublicationDTO> creerPublication(String message, MultipartFile photo, MultipartFile video) {
         try {
             Utilisateur utilisateur = (Utilisateur) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
             Publication publication = new Publication();
@@ -41,6 +42,7 @@ public class PublicationService {
                 }
                 publication.setUrlPhoto(cloudinaryService.uploadFile(photo));
             }
+
             if (video != null && !video.isEmpty()) {
                 if (!video.getContentType().startsWith("video/")) {
                     throw new ApiSocialNetworkException("Fichier vidéo non valide", HttpStatus.BAD_REQUEST);
@@ -48,11 +50,40 @@ public class PublicationService {
                 publication.setUrlVideo(cloudinaryService.uploadFile(video));
             }
 
-            publicationRepository.save(publication);
+            Publication publicationSauvegardee = publicationRepository.save(publication);
+
+            // Construire le DTO de l'auteur
+            UserSummaryDTO author = new UserSummaryDTO(
+                    utilisateur.getId(),
+                    utilisateur.getNom(),
+                    utilisateur.getPrenom(),
+                    utilisateur.getEmail(),
+                    utilisateur.getProfile().getUrlPhotoProfile()
+            );
+
+            // Construire le DTO de la publication
+            PublicationDTO publicationDTO = new PublicationDTO(
+                    publicationSauvegardee.getId(),
+                    publicationSauvegardee.getMessage(),
+                    publicationSauvegardee.getUrlPhoto(),
+                    publicationSauvegardee.getUrlVideo(),
+                    author,
+                    0,      // commentCount
+                    0,      // likeCount
+                    true,   // isAuthor
+                    false,  // likedByConnectedUser
+                    false,  // followingAuthor
+                    publicationSauvegardee.getCreatedAt()
+            );
+
+            return new ResponseEntity<>(publicationDTO, HttpStatus.CREATED);
+
+        } catch (ApiSocialNetworkException e) {
+            throw e;
         } catch (Exception e) {
-            throw new ApiSocialNetworkException("une ereur est survenue pendant la publication", HttpStatus.BAD_REQUEST);
+            throw new ApiSocialNetworkException("Une erreur est survenue pendant la publication", HttpStatus.BAD_REQUEST
+            );
         }
-        return new ResponseEntity<>("publication effectuée", HttpStatus.CREATED);
     }
 
     public ResponseEntity<List<PublicationDTO>> getAllPublications() {
@@ -66,6 +97,7 @@ public class PublicationService {
                             post.getUtilisateur().getId(),
                             post.getUtilisateur().getNom(),
                             post.getUtilisateur().getPrenom(),
+                            post.getUtilisateur().getEmail(),
                             post.getUtilisateur().getProfile().getUrlPhotoProfile()
                     );
 
@@ -99,6 +131,7 @@ public class PublicationService {
                             post.getUtilisateur().getId(),
                             post.getUtilisateur().getNom(),
                             post.getUtilisateur().getPrenom(),
+                            post.getUtilisateur().getEmail(),
                             post.getUtilisateur().getProfile().getUrlPhotoProfile()
                     );
 

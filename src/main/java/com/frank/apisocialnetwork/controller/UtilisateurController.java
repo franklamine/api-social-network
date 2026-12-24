@@ -1,11 +1,13 @@
 package com.frank.apisocialnetwork.controller;
 
+import com.frank.apisocialnetwork.dto.AuthResponseDTO;
 import com.frank.apisocialnetwork.dto.UserProfileDTO;
 import com.frank.apisocialnetwork.dto.UserSummaryDTO;
 import com.frank.apisocialnetwork.service.TokenService;
 import com.frank.apisocialnetwork.dto.AuthentificationDTO;
 import com.frank.apisocialnetwork.entity.Utilisateur;
 import com.frank.apisocialnetwork.service.UtilisateurService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,7 +30,6 @@ public class UtilisateurController {
 
     @PostMapping(path = "inscription")
     public ResponseEntity<String> incription(@RequestBody Utilisateur utilisateur) {
-//        log.info("Inscription Utilisateur");
         return utilisateurService.inscription(utilisateur);
     }
 
@@ -43,13 +44,14 @@ public class UtilisateurController {
     }
 
     @PostMapping(path = "connexion")
-    public ResponseEntity<Map<String, String>>  connexion(@RequestBody AuthentificationDTO authentificationDTO, HttpServletResponse response) {
+    public ResponseEntity<AuthResponseDTO>  connexion(@RequestBody AuthentificationDTO authentificationDTO, HttpServletResponse response) {
         return utilisateurService.connexion(authentificationDTO, response);
     }
 
     @PostMapping("refresh-token")
-    public Map<String, String> refreshToken(@RequestBody Map<String, String> refreshToken) {
-        return tokenService.refreshToken(refreshToken);
+//    public Map<String, String> refreshToken(@RequestBody Map<String, String> refreshToken) {
+    public ResponseEntity<Map<String, String>> refreshToken(HttpServletRequest request) {
+        return tokenService.refreshToken(request);
     }
 
     @PostMapping("deconnexion")
@@ -67,14 +69,14 @@ public class UtilisateurController {
         return utilisateurService.nouveauMotDePasse(parametres);
     }
 
-    @GetMapping(path = "connected")
+    @GetMapping(path = "me")
     public ResponseEntity<UserSummaryDTO> getConnectedUser() {
         return utilisateurService.getConnectedUser();
     }
 
     @GetMapping(path = "{id}")
-    public ResponseEntity<UserProfileDTO> getUserById(@PathVariable Integer id) {
-        return utilisateurService.getUserById(id);
+    public ResponseEntity<UserProfileDTO> getUserProfileById(@PathVariable Integer id) {
+        return utilisateurService.getUserProfileById(id);
     }
 
     @PostMapping(path = "{userIdToFollow}/follow")
